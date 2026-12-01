@@ -341,12 +341,6 @@ def health():
     return {"status": "ok"}
 
 
-@app.get("/db-test")
-def db_test(db: Session = Depends(get_db)):
-    logger.info("DB test endpoint called")
-    return {"db": "connected"}
-
-
 # =========================
 # Manual recipe CRUD
 # =========================

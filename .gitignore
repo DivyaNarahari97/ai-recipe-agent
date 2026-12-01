@@ -1,17 +1,4 @@
 # Python
-Backend/venv/
-__pycache__/
-*.pyc
-
-# Environment variables
-.env
-
-# Mac
-.DS_Store
-
-# Ollama
-ollama
-# Python
 venv/
 __pycache__/
 *.pyc
@@ -24,7 +11,6 @@ __pycache__/
 
 # Ollama models cache
 ollama
-
 
 # Photo eval downloads
 Backend/evals/photo_cache/

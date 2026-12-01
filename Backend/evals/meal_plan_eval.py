@@ -8,7 +8,8 @@
 - fewest purchases: the combination that buys the fewest items, ignoring everything else
 
 Metrics: items to buy, items shared by 2+ dinners, share of the pantry used, near-twin
-dinner pairs (names alike, e.g. "Vegetable Tacos" / "Vegetable Stuffed Tacos"), and for the agent: valid plan (right number of distinct dinners, filters met),
+dinner pairs (names alike, e.g. "Vegetable Tacos" / "Vegetable Stuffed Tacos"), and for the agent:
+valid plan (right number of distinct dinners, filters met),
 new dishes, revisions, latency.
 
 Reads the database, writes nothing; new dishes are generated but not saved.
@@ -30,7 +31,12 @@ from app.ai import MODEL_NAME, RecipeGenerationError, generate_recipe  # noqa: E
 from app.db import SessionLocal  # noqa: E402
 from app.dietary import DietaryFilters  # noqa: E402
 from app.meal_planner import (  # noqa: E402
-    PlannedDay, assemble, plan_meals, rank_options, shortlist, similar_names,
+    PlannedDay,
+    assemble,
+    plan_meals,
+    rank_options,
+    shortlist,
+    similar_names,
 )
 
 EVAL_DIR = Path(__file__).parent

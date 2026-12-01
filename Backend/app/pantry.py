@@ -5,7 +5,6 @@ Pure code over the stored recipes, no model call, so it's instant and repeatable
 import re
 from dataclasses import dataclass
 from datetime import date
-from typing import Optional
 
 from app.ingredients import ingredient_tokens
 from app.shopping import build_shopping_list
@@ -20,7 +19,7 @@ _NOT_THE_FOOD = ingredient_tokens("stock broth bouillon cube powder seasoning ex
 @dataclass(frozen=True)
 class PantryItem:
     name: str
-    days_left: Optional[int]  # None: no expiry date
+    days_left: int | None  # None: no expiry date
 
     @property
     def urgency(self) -> int:

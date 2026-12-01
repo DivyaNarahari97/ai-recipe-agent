@@ -14,14 +14,13 @@ from collections import Counter
 from pathlib import Path
 
 import numpy as np
+from sqlalchemy import text
 
 from app import models
 from app.db import SessionLocal
 from app.dietary import VEGAN, dietary_tags, parse_calories, parse_minutes
-from app.embeddings import DOCUMENT_PREFIX, EMBED_MODEL, QUERY_PREFIX, _SPICY, embed, recipe_document
+from app.embeddings import _SPICY, DOCUMENT_PREFIX, EMBED_MODEL, QUERY_PREFIX, embed, recipe_document
 from app.ingredients import extract_normalized_ingredient_tokens
-from sqlalchemy import text
-
 from app.semantic_search import (
     CANDIDATES,
     KEYWORD_RANK_NORMALIZATION,

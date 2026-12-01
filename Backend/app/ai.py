@@ -2,7 +2,8 @@
 import json
 import logging
 import os
-from typing import Callable, Optional, TypeVar
+from collections.abc import Callable
+from typing import TypeVar
 
 import requests
 from dotenv import load_dotenv
@@ -196,23 +197,23 @@ def _recipe_json_format(servings: str = "2-4") -> str:
 """
 
 
-def _rejection(rejected: Optional[list[str]]) -> str:
+def _rejection(rejected: list[str] | None) -> str:
     if not rejected:
         return ""
     return "\nYour last recipe was rejected because " + "; and ".join(rejected) + ". Fix this in the new recipe.\n"
 
 
-def _taste(profile: Optional[TasteProfile], subject: str = "The recipe") -> str:
+def _taste(profile: TasteProfile | None, subject: str = "The recipe") -> str:
     return profile.prompt_text(subject) if profile else ""
 
 
 def generate_recipe(
     ingredients: list[str],
     call_model: Callable[[str], str] = _call_model,
-    filters: Optional[DietaryFilters] = None,
-    dish_name: Optional[str] = None,
-    profile: Optional[TasteProfile] = None,
-    rejected: Optional[list[str]] = None,
+    filters: DietaryFilters | None = None,
+    dish_name: str | None = None,
+    profile: TasteProfile | None = None,
+    rejected: list[str] | None = None,
 ) -> GeneratedRecipe:
     logger.info(
         "Generating recipe with AI",
@@ -259,7 +260,7 @@ def generate_for_taste(
 def generate_recipe_for_taste(
     ingredients: list[str],
     profile: TasteProfile,
-    filters: Optional[DietaryFilters] = None,
+    filters: DietaryFilters | None = None,
     generate: Callable[..., GeneratedRecipe] = None,
 ) -> tuple[GeneratedRecipe, int, list[str]]:
     """generate_recipe through generate_for_taste. Foods the cook listed are never treated as avoided."""
@@ -285,9 +286,9 @@ def generate_from_craving(
     craving: str,
     sources: list,
     call_model: Callable[[str], str] = _call_model,
-    filters: Optional[DietaryFilters] = None,
-    profile: Optional[TasteProfile] = None,
-    rejected: Optional[list[str]] = None,
+    filters: DietaryFilters | None = None,
+    profile: TasteProfile | None = None,
+    rejected: list[str] | None = None,
 ) -> GeneratedRecipe:
     """Retrieval-augmented generation: a new recipe for a craving, inspired by `sources`.
 
@@ -317,10 +318,10 @@ Create a NEW recipe for this craving: "{craving}"
 def generate_from_leftovers(
     leftovers: list[str],
     call_model: Callable[[str], str] = _call_model,
-    filters: Optional[DietaryFilters] = None,
-    rejected: Optional[list[str]] = None,
+    filters: DietaryFilters | None = None,
+    rejected: list[str] | None = None,
     max_extra: int = 4,
-    profile: Optional[TasteProfile] = None,
+    profile: TasteProfile | None = None,
 ) -> GeneratedRecipe:
     """A new dish built around already-cooked leftovers; `rejected` explains what was wrong last time."""
     logger.info("Generating recipe from leftovers", extra={"leftover_count": len(leftovers)})
@@ -356,9 +357,9 @@ def draft_meal_plan(
     option_texts: list[str],
     missing_days: int = 0,
     call_model: Callable[[str], str] = _call_model,
-    filters: Optional[DietaryFilters] = None,
-    revision: Optional[str] = None,
-    profile: Optional[TasteProfile] = None,
+    filters: DietaryFilters | None = None,
+    revision: str | None = None,
+    profile: TasteProfile | None = None,
 ) -> MealPlanDraft:
     """Ask the model to choose between plans the code ranked; `revision` carries feedback on its last answer."""
     logger.info("Drafting meal plan", extra={"days": days, "options": len(option_texts), "revising": bool(revision)})

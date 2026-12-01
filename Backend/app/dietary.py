@@ -5,7 +5,6 @@ these filters existed. They are deliberately conservative: an ingredient that
 might contain meat, animal products or gluten counts as containing it.
 """
 import re
-from typing import Optional
 
 from pydantic import BaseModel, Field
 
@@ -98,7 +97,7 @@ _RANGE = r"(\d+(?:\.\d+)?)(?:\s*(?:-|–|to)\s*(\d+(?:\.\d+)?))?"
 _DURATION = re.compile(_RANGE + r"\s*(hours?|hrs?|h|minutes?|mins?|m)\b", re.IGNORECASE)
 
 
-def parse_minutes(text: Optional[str]) -> Optional[int]:
+def parse_minutes(text: str | None) -> int | None:
     """'1 hour 30 minutes' -> 90. Ranges count as their upper end."""
     if not text:
         return None
@@ -114,7 +113,7 @@ def parse_minutes(text: Optional[str]) -> Optional[int]:
     return round(total) or None
 
 
-def parse_calories(text: Optional[str]) -> Optional[int]:
+def parse_calories(text: str | None) -> int | None:
     """'Approximately 300-350 calories per serving' -> 350."""
     if not text:
         return None
@@ -128,13 +127,13 @@ class DietaryFilters(BaseModel):
     vegetarian: bool = False
     vegan: bool = False
     gluten_free: bool = False
-    max_minutes: Optional[int] = Field(default=None, ge=1)
-    max_calories: Optional[int] = Field(default=None, ge=1)
+    max_minutes: int | None = Field(default=None, ge=1)
+    max_calories: int | None = Field(default=None, ge=1)
 
     def is_active(self) -> bool:
         return self != DietaryFilters()
 
-    def violations(self, ingredients: list, time: Optional[str], calories: Optional[str]) -> list[str]:
+    def violations(self, ingredients: list, time: str | None, calories: str | None) -> list[str]:
         """Why a recipe fails these filters; empty if it passes."""
         problems = []
         tags = dietary_tags(ingredients)

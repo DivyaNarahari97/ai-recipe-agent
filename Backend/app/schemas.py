@@ -1,6 +1,6 @@
 import logging
 from datetime import date
-from typing import List, Optional, Dict, Any
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
 
@@ -29,7 +29,7 @@ CUISINES = (
 _CUISINE_LOOKUP = {c.lower(): c for c in CUISINES}
 
 
-def normalize_cuisine(value: Any) -> Optional[str]:
+def normalize_cuisine(value: Any) -> str | None:
     """Map to a canonical cuisine; unknown labels become "Other" rather than failing."""
     if not isinstance(value, str) or not value.strip():
         return None
@@ -38,16 +38,16 @@ def normalize_cuisine(value: Any) -> Optional[str]:
 
 class RecipeCreate(BaseModel):
     name: str
-    servings: Optional[str] = None
-    time: Optional[str] = None
-    calories: Optional[str] = None
-    cuisine: Optional[str] = None
+    servings: str | None = None
+    time: str | None = None
+    calories: str | None = None
+    cuisine: str | None = None
 
-    ingredients: List[Dict[str, Any]]
-    instructions: List[Dict[str, Any]]
+    ingredients: list[dict[str, Any]]
+    instructions: list[dict[str, Any]]
 
-    notes: Optional[str] = None
-    image_url: Optional[str] = None
+    notes: str | None = None
+    image_url: str | None = None
 
     @field_validator("cuisine", mode="before")
     @classmethod
@@ -59,14 +59,14 @@ class GeneratedIngredient(BaseModel):
     model_config = ConfigDict(coerce_numbers_to_str=True, str_strip_whitespace=True)
 
     name: str = Field(min_length=1)
-    quantity: Optional[str] = None
+    quantity: str | None = None
 
 
 class GeneratedInstructionSection(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
-    section: Optional[str] = None
-    steps: List[str] = Field(min_length=1)
+    section: str | None = None
+    steps: list[str] = Field(min_length=1)
 
 
 class GeneratedRecipe(RecipeCreate):
@@ -76,19 +76,19 @@ class GeneratedRecipe(RecipeCreate):
     model_config = ConfigDict(coerce_numbers_to_str=True, str_strip_whitespace=True)
 
     name: str = Field(min_length=1)
-    ingredients: List[GeneratedIngredient] = Field(min_length=1)
-    instructions: List[GeneratedInstructionSection] = Field(min_length=1)
+    ingredients: list[GeneratedIngredient] = Field(min_length=1)
+    instructions: list[GeneratedInstructionSection] = Field(min_length=1)
 
 
 class GeneratedSubstitutes(BaseModel):
     """LLM output contract for ingredient swaps."""
 
-    substitutes: List[str] = Field(min_length=1)
+    substitutes: list[str] = Field(min_length=1)
 
     @field_validator("substitutes")
     @classmethod
-    def _clean(cls, values: List[str]) -> List[str]:
-        cleaned: List[str] = []
+    def _clean(cls, values: list[str]) -> list[str]:
+        cleaned: list[str] = []
         for value in values:
             value = value.strip()
             if value and value.lower() not in {c.lower() for c in cleaned}:
@@ -106,7 +106,7 @@ class SearchRequest(BaseModel):
 
 class SubstitutionResponse(BaseModel):
     ingredient: str
-    substitutes: List[str]
+    substitutes: list[str]
     source: str  # "dict", "cache" or "ai"
 
 
@@ -123,13 +123,13 @@ class RecipeResponse(RecipeCreate):
 
     @computed_field
     @property
-    def dietary_tags(self) -> List[str]:
+    def dietary_tags(self) -> list[str]:
         return sorted(dietary_tags(self.ingredients))
 
 
 class AssistantResponse(BaseModel):
     source: str
-    results: List[RecipeResponse]
+    results: list[RecipeResponse]
 
 
 class SearchHit(BaseModel):
@@ -139,7 +139,7 @@ class SearchHit(BaseModel):
 
 class SearchResponse(BaseModel):
     query: str
-    results: List[SearchHit]
+    results: list[SearchHit]
 
 
 class CravingRecipeRequest(BaseModel):
@@ -155,7 +155,7 @@ class RecipeRef(BaseModel):
 
 class CravingRecipeResponse(BaseModel):
     recipe: RecipeResponse
-    inspired_by: List[RecipeRef]
+    inspired_by: list[RecipeRef]
 
 
 class RefineRequest(BaseModel):
@@ -178,23 +178,23 @@ class RefineResponse(BaseModel):
 class PlannedNewDish(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
-    replace_day: Optional[int] = None
+    replace_day: int | None = None
     name: str = Field(min_length=1)
-    ingredients: List[str] = Field(min_length=1)
+    ingredients: list[str] = Field(min_length=1)
 
 
 class MealPlanDraft(BaseModel):
     """LLM output contract for the meal planner: one of the offered options, maybe one new dish."""
 
     option: int = Field(ge=1)
-    new_dish: Optional[PlannedNewDish] = None
+    new_dish: PlannedNewDish | None = None
 
 
 MAX_PLAN_DAYS = 7
 
 
 class MealPlanRequest(BaseModel):
-    ingredients: List[str] = Field(min_length=1, max_length=40)
+    ingredients: list[str] = Field(min_length=1, max_length=40)
     days: int = Field(default=3, ge=1, le=MAX_PLAN_DAYS)
     filters: DietaryFilters = DietaryFilters()
     profile: TasteProfile = TasteProfile()
@@ -204,27 +204,27 @@ class MealPlanDay(BaseModel):
     day: int
     recipe: RecipeResponse
     new: bool  # generated for this plan rather than picked from stored recipes
-    uses_pantry: List[str]
+    uses_pantry: list[str]
 
 
 class ShoppingItem(BaseModel):
     name: str
-    quantities: List[str]
-    days: List[int]
+    quantities: list[str]
+    days: list[int]
 
 
 class PantryUse(BaseModel):
     ingredient: str
-    days: List[int]
+    days: list[int]
 
 
 class MealPlanResponse(BaseModel):
-    days: List[MealPlanDay]
-    shopping_list: List[ShoppingItem]
-    staples: List[str]
-    pantry_used: List[PantryUse]
-    pantry_unused: List[str]
-    steps: List[str]  # what the planner did, in order
+    days: list[MealPlanDay]
+    shopping_list: list[ShoppingItem]
+    staples: list[str]
+    pantry_used: list[PantryUse]
+    pantry_unused: list[str]
+    steps: list[str]  # what the planner did, in order
 
 
 class PhotoIngredientsRequest(BaseModel):
@@ -235,11 +235,11 @@ class PhotoIngredientsRequest(BaseModel):
 class DetectedIngredients(BaseModel):
     """LLM output contract for photo extraction; an empty list is a valid answer."""
 
-    ingredients: List[str]
+    ingredients: list[str]
 
 
 class PhotoIngredientsResponse(BaseModel):
-    ingredients: List[str]
+    ingredients: list[str]
 
 
 class LeftoversRequest(BaseModel):
@@ -255,18 +255,18 @@ class LeftoverItem(BaseModel):
 
 class LeftoversResponse(BaseModel):
     recipe: RecipeResponse
-    leftovers: List[LeftoverItem]
+    leftovers: list[LeftoverItem]
     # Ingredients beyond the leftovers and pantry staples.
-    to_buy: List[str]
+    to_buy: list[str]
 
 
 class PantryItemIn(BaseModel):
     name: str = Field(min_length=1, max_length=80)
-    expires: Optional[date] = None
+    expires: date | None = None
 
 
 class UseItUpRequest(BaseModel):
-    items: List[PantryItemIn] = Field(min_length=1, max_length=200)
+    items: list[PantryItemIn] = Field(min_length=1, max_length=200)
     # The cook's local date, so "expires tomorrow" doesn't depend on the server's timezone.
     today: date
     filters: DietaryFilters = DietaryFilters()
@@ -280,24 +280,24 @@ class ExpiringUse(BaseModel):
 
 class UseItUpResult(BaseModel):
     recipe: RecipeResponse
-    uses_expiring: List[ExpiringUse]
-    uses: List[str]
-    to_buy: List[str]
+    uses_expiring: list[ExpiringUse]
+    uses: list[str]
+    to_buy: list[str]
 
 
 class UseItUpResponse(BaseModel):
-    results: List[UseItUpResult]
+    results: list[UseItUpResult]
     # Pantry items expiring within a week, soonest first, so the UI can offer to generate around them.
-    expiring: List[ExpiringUse]
+    expiring: list[ExpiringUse]
     # Past their date: never suggested, listed so the UI can say why.
-    expired: List[str]
+    expired: list[str]
 
 
 class ShoppingListRequest(BaseModel):
-    have: List[str] = []
+    have: list[str] = []
 
 
 class ShoppingListResponse(BaseModel):
-    need: List[Dict[str, Any]]
-    have: List[Dict[str, Any]]
-    staples: List[Dict[str, Any]]
+    need: list[dict[str, Any]]
+    have: list[dict[str, Any]]
+    staples: list[dict[str, Any]]

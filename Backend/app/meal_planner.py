@@ -17,16 +17,16 @@ An earlier version let the model compose the plan from a recipe list. In the eva
 """
 import itertools
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from difflib import SequenceMatcher
-from typing import Callable, Optional
 
 from app.ai import RecipeGenerationError, draft_meal_plan
 from app.dietary import DietaryFilters
 from app.ingredients import ingredient_tokens
 from app.schemas import MealPlanDraft
-from app.taste import TasteProfile
 from app.shopping import build_shopping_list
+from app.taste import TasteProfile
 
 logger = logging.getLogger(__name__)
 
@@ -47,7 +47,7 @@ PLAN_ROUNDS = 2
 NEW_DISH_ATTEMPTS = 2
 
 # generate(dish_name, main_ingredients) -> a recipe with .name, .ingredients, .time, .calories
-Generate = Callable[[Optional[str], list[str]], object]
+Generate = Callable[[str | None, list[str]], object]
 
 
 class NoRecipesFit(Exception):
@@ -90,7 +90,7 @@ def pantry_used(ingredients, pantry: list[str]) -> list[str]:
 
 
 def shortlist(recipes, pantry: list[str], filters: DietaryFilters, size: int = SHORTLIST_SIZE,
-              profile: Optional[TasteProfile] = None) -> list:
+              profile: TasteProfile | None = None) -> list:
     eligible = [
         r for r in recipes
         if filters.matches(r) and not (profile and profile.violations(r.ingredients))
@@ -236,9 +236,9 @@ def plan_meals(
     days: int,
     recipes: list,
     generate: Generate,
-    filters: Optional[DietaryFilters] = None,
+    filters: DietaryFilters | None = None,
     draft: Callable[..., MealPlanDraft] = draft_meal_plan,
-    profile: Optional[TasteProfile] = None,
+    profile: TasteProfile | None = None,
 ) -> dict:
     filters = filters or DietaryFilters()
     profile = (profile or TasteProfile()).allowing(pantry)
@@ -255,7 +255,7 @@ def plan_meals(
     ]
 
     texts = [_option_text(n, o) for n, o in enumerate(options, 1)]
-    chosen: Optional[MealPlanDraft] = None
+    chosen: MealPlanDraft | None = None
     revision = None
     for round_number in range(1, PLAN_ROUNDS + 1):
         try:
@@ -307,7 +307,7 @@ def plan_meals(
 
 
 def _write_new_dish(name: str, ingredients: list[str], others: list, pantry: list[str],
-                    generate: Generate, filters: DietaryFilters, profile: Optional[TasteProfile] = None):
+                    generate: Generate, filters: DietaryFilters, profile: TasteProfile | None = None):
     profile = profile or TasteProfile()
     # The planner sometimes lists a food the cook avoids; don't hand it to the recipe writer.
     ingredients = [i for i in ingredients if not profile.violations([i])] or ingredients

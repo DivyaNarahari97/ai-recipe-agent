@@ -1,7 +1,6 @@
 """Search recipes by what someone is craving: pgvector similarity + Postgres full-text
 search, merged with reciprocal rank fusion (RRF)."""
 import logging
-from typing import Optional
 
 from sqlalchemy import func, or_, text
 from sqlalchemy.dialects.postgresql import insert
@@ -130,7 +129,7 @@ def search(
     db: Session,
     query: str,
     limit: int = 6,
-    filters: Optional[DietaryFilters] = None,
+    filters: DietaryFilters | None = None,
 ) -> list[tuple[models.Recipe, float]]:
     """Best distinct recipes for a craving, as (recipe, RRF score) pairs."""
     filters = filters or DietaryFilters()

@@ -133,7 +133,12 @@ class AssistantFilterTests(unittest.TestCase):
 
     def test_database_matches_are_filtered(self):
         ids, _ = self.run_assistant(
-            [stored(1, ["rice", "chicken"]), stored(2, ["rice", "peas"]), stored(3, ["rice", "tofu"]), stored(4, ["rice", "beans"])],
+            [
+                stored(1, ["rice", "chicken"]),
+                stored(2, ["rice", "peas"]),
+                stored(3, ["rice", "tofu"]),
+                stored(4, ["rice", "beans"]),
+            ],
             generated=[],
             filters=DietaryFilters(vegetarian=True),
         )

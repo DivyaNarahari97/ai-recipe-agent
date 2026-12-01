@@ -47,8 +47,10 @@ class CleanDetectedTests(unittest.TestCase):
                          ["eggs", "cheddar cheese", "green onions"])
 
     def test_names_the_food_not_its_container_or_count(self):
-        self.assertEqual(clean_detected(["a jar of pickles", "2 bottles of milk", "a few carrots", "bunch of cilantro"]),
-                         ["pickles", "milk", "carrots", "cilantro"])
+        self.assertEqual(
+            clean_detected(["a jar of pickles", "2 bottles of milk", "a few carrots", "bunch of cilantro"]),
+            ["pickles", "milk", "carrots", "cilantro"],
+        )
 
     def test_drops_containers_categories_and_sentences(self):
         self.assertEqual(clean_detected(["fridge", "Vegetables", "jar", "123", "",
@@ -60,7 +62,8 @@ class CleanDetectedTests(unittest.TestCase):
                          ["egg", "tomatoes", "apples", "grape"])
 
     def test_caps_the_list(self):
-        self.assertEqual(len(clean_detected([f"item {chr(97 + i)}{chr(97 + j)}" for i in range(6) for j in range(6)])), 25)
+        many = [f"item {chr(97 + i)}{chr(97 + j)}" for i in range(6) for j in range(6)]
+        self.assertEqual(len(clean_detected(many)), 25)
 
 
 class ExtractTests(unittest.TestCase):

@@ -1,7 +1,6 @@
 import logging
 import os
 import time
-from typing import Optional
 
 import requests
 from fastapi import Depends, FastAPI, HTTPException
@@ -38,6 +37,8 @@ from app.leftovers import (
 )
 from app.meal_planner import NoRecipesFit, plan_meals
 from app.pantry import pantry_items, rank_recipes
+from app.photo import InvalidImage, decode_image
+from app.scaling import scale_for_new_servings
 from app.schemas import (
     AssistantResponse,
     CravingRecipeRequest,
@@ -63,8 +64,6 @@ from app.schemas import (
     UseItUpResponse,
     normalize_cuisine,
 )
-from app.photo import InvalidImage, decode_image
-from app.scaling import scale_for_new_servings
 from app.semantic_search import search as semantic_search
 from app.shopping import build_shopping_list
 from app.substitutions import lookup_substitutes, substitution_key
@@ -78,8 +77,8 @@ UNSPLASH_ACCESS_KEY = os.getenv("UNSPLASH_ACCESS_KEY")
 
 class RecipeSearchRequest(BaseModel):
     ingredients: list[str]
-    min_match: Optional[float] = 0.5   # 50% match by default
-    limit: Optional[int] = 10
+    min_match: float | None = 0.5   # 50% match by default
+    limit: int | None = 10
     filters: DietaryFilters = DietaryFilters()
 
 
@@ -140,8 +139,8 @@ def _recipe_key(recipe: models.Recipe) -> str:
 def _create_and_store_ai_recipe(
     user_ingredients: list[str],
     db: Session,
-    filters: Optional[DietaryFilters] = None,
-    profile: Optional[TasteProfile] = None,
+    filters: DietaryFilters | None = None,
+    profile: TasteProfile | None = None,
 ) -> models.Recipe:
     """Generate and store; the caller checks the stored recipe against the filters and profile."""
     recipe, _, _ = generate_recipe_for_taste(
@@ -151,7 +150,7 @@ def _create_and_store_ai_recipe(
 
 
 def _store_generated_recipe(
-    recipe: GeneratedRecipe, db: Session, image_url: Optional[str] = None
+    recipe: GeneratedRecipe, db: Session, image_url: str | None = None
 ) -> models.Recipe:
     recipe.image_url = image_url or fetch_recipe_image(recipe.name)
     recipe_data = recipe.model_dump()
@@ -170,8 +169,8 @@ def _store_generated_recipe(
 def assistant_logic(
     user_ingredients: list[str],
     db: Session,
-    filters: Optional[DietaryFilters] = None,
-    profile: Optional[TasteProfile] = None,
+    filters: DietaryFilters | None = None,
+    profile: TasteProfile | None = None,
 ):
     filters = filters or DietaryFilters()
     # Foods they asked for today aren't avoided, even if the profile says so.
@@ -308,7 +307,10 @@ def startup_event():
                 text("CREATE INDEX IF NOT EXISTS idx_recipes_cuisine ON recipes (cuisine)")
             )
             conn.execute(
-                text("CREATE INDEX IF NOT EXISTS idx_recipes_ingredient_tokens ON recipes USING GIN (ingredient_tokens)")
+                text(
+                    "CREATE INDEX IF NOT EXISTS idx_recipes_ingredient_tokens "
+                    "ON recipes USING GIN (ingredient_tokens)"
+                )
             )
         logger.info("Startup: ensured cuisine/token columns and indexes exist")
     except Exception:
@@ -382,7 +384,7 @@ def create_recipe(
 
 
 @app.get("/recipes", response_model=list[RecipeResponse])
-def get_recipes(cuisine: Optional[str] = None, db: Session = Depends(get_db)):
+def get_recipes(cuisine: str | None = None, db: Session = Depends(get_db)):
     logger.info("Listing recipes", extra={"cuisine": cuisine})
     query = db.query(models.Recipe)
     if cuisine:
@@ -435,7 +437,8 @@ def ai_generate_recipe(
     if avoided:
         # Still stored like any generated recipe; just not handed to someone who avoids it.
         raise HTTPException(
-            status_code=422, detail="Couldn't make a recipe without the foods you avoid; try again or edit your taste profile"
+            status_code=422,
+            detail="Couldn't make a recipe without the foods you avoid; try again or edit your taste profile",
         )
     return recipe
 
@@ -709,18 +712,21 @@ def transform_leftovers(data: LeftoversRequest, db: Session = Depends(get_db)):
     logger.info("Leftover recipe requested", extra={"leftover_count": len(leftovers)})
 
     # Leftovers that break a diet filter can't become a dish that fits it; say so instead of retrying.
-    clash = data.filters.violations([{"name": l.text} for l in leftovers], None, None)
+    clash = data.filters.violations([{"name": item.text} for item in leftovers], None, None)
     diet_clash = [p for p in clash if p.startswith("not ")]
     if diet_clash:
         raise HTTPException(
             status_code=422,
-            detail=f"Your leftovers aren't {diet_clash[0][4:]}, so they can't fit your dietary filters. Turn the filter off to use them.",
+            detail=(
+                f"Your leftovers aren't {diet_clash[0][4:]}, so they can't fit your dietary filters. "
+                "Turn the filter off to use them."
+            ),
         )
 
     try:
         recipe, _ = make_leftover_dish(
             leftovers, data.filters, generate=generate_from_leftovers,
-            profile=data.profile.allowing([l.text for l in leftovers]),
+            profile=data.profile.allowing([item.text for item in leftovers]),
         )
     except RecipeGenerationError as exc:
         logger.exception("Leftover recipe generation failed")
@@ -728,7 +734,10 @@ def transform_leftovers(data: LeftoversRequest, db: Session = Depends(get_db)):
     except DishRejected as exc:
         raise HTTPException(
             status_code=422,
-            detail="Couldn't make a new dish from those leftovers; try listing them differently or loosening your preferences",
+            detail=(
+                "Couldn't make a new dish from those leftovers; "
+                "try listing them differently or loosening your preferences"
+            ),
         ) from exc
 
     mark_leftovers(recipe.ingredients, leftovers)
@@ -736,7 +745,7 @@ def transform_leftovers(data: LeftoversRequest, db: Session = Depends(get_db)):
     to_buy = extra_ingredients([i.model_dump() for i in recipe.ingredients], leftovers)
     return {
         "recipe": _store_generated_recipe(recipe, db),
-        "leftovers": [{"text": l.text, "name": l.name} for l in leftovers],
+        "leftovers": [{"text": item.text, "name": item.name} for item in leftovers],
         "to_buy": to_buy,
     }
 

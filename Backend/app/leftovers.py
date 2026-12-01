@@ -145,8 +145,8 @@ def extra_ingredients(ingredients: list[dict], leftovers: list[Leftover]) -> lis
 def leftover_problems(name: str, ingredients: list[dict], leftovers: list[Leftover]) -> list[str]:
     """Why a generated dish doesn't do the job; empty when it does."""
     problems = []
-    used = {l for l in _leftover_index(ingredients, leftovers) if l is not None}
-    missing = [l.text for l in leftovers if l not in used]
+    used = {item for item in _leftover_index(ingredients, leftovers) if item is not None}
+    missing = [item.text for item in leftovers if item not in used]
     if missing:
         problems.append("it must use every leftover as an ingredient, but it leaves out: " + ", ".join(missing))
 
@@ -186,7 +186,10 @@ def make_leftover_dish(leftovers: list[Leftover], filters, generate, profile=Non
     rejected: list[str] = []
     for attempt in range(1, LEFTOVER_ATTEMPTS + 1):
         recipe = generate(
-            [l.text for l in leftovers], filters=filters, rejected=rejected or None, max_extra=MAX_EXTRA_INGREDIENTS,
+            [item.text for item in leftovers],
+            filters=filters,
+            rejected=rejected or None,
+            max_extra=MAX_EXTRA_INGREDIENTS,
             profile=profile,
         )
         ingredients = [i.model_dump() for i in recipe.ingredients]

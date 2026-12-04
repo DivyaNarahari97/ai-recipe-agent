@@ -112,7 +112,8 @@ class GenerateEndpointTests(unittest.TestCase):
     def test_gives_up_with_422_when_the_retry_still_uses_it(self):
         with patch.object(main, "generate_recipe", return_value=generated("X", "chicken", "cilantro")) as gen:
             with self.assertRaises(HTTPException) as caught:
-                main.ai_generate_recipe(main.IngredientsRequest(ingredients=["chicken"], profile=NO_CILANTRO), stored_db())
+                request = main.IngredientsRequest(ingredients=["chicken"], profile=NO_CILANTRO)
+                main.ai_generate_recipe(request, stored_db())
         self.assertEqual((caught.exception.status_code, gen.call_count), (422, 2))
 
     def test_asking_for_the_food_overrides_the_avoid(self):
@@ -129,7 +130,9 @@ class AssistantTests(unittest.TestCase):
         main._RECIPES_CACHE.clear()
         with_cilantro = SimpleNamespace(id=1, name="Cilantro Rice", time="20 min", calories="300",
                                         ingredients=ing("rice", "cilantro"))
-        plain = SimpleNamespace(id=2, name="Lemon Rice", time="20 min", calories="300", ingredients=ing("rice", "lemon"))
+        plain = SimpleNamespace(
+            id=2, name="Lemon Rice", time="20 min", calories="300", ingredients=ing("rice", "lemon")
+        )
         db = MagicMock()
         db.query.return_value.filter.return_value.all.return_value = [with_cilantro, plain]
         with patch.object(main, "_create_and_store_ai_recipe", side_effect=RuntimeError("stop")):
@@ -175,7 +178,8 @@ class MealPlanTests(unittest.TestCase):
     ]
 
     def test_shortlist_skips_avoided_foods(self):
-        names = [r.name for r in shortlist(self.recipes, ["rice"], DietaryFilters(), profile=TasteProfile(avoids=["cilantro"]))]
+        no_cilantro = TasteProfile(avoids=["cilantro"])
+        names = [r.name for r in shortlist(self.recipes, ["rice"], DietaryFilters(), profile=no_cilantro)]
         self.assertNotIn("Cilantro Rice", names)
 
     def test_new_dish_is_not_given_the_avoided_food(self):

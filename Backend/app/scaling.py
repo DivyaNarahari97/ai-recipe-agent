@@ -5,7 +5,6 @@ The model updates "servings" reliably but often leaves the quantities as they we
 """
 import re
 from fractions import Fraction
-from typing import Optional
 
 _NUMBER = r"\d+\s+\d+/\d+|\d+/\d+|\d+(?:\.\d+)?"
 _LEADING_AMOUNT = re.compile(rf"^\s*({_NUMBER})(?:\s*(-|–|to)\s*({_NUMBER}))?")
@@ -30,13 +29,13 @@ def _format_number(value: Fraction) -> str:
     return f"{float(value):.1f}".rstrip("0").rstrip(".")
 
 
-def parse_servings(value) -> Optional[int]:
+def parse_servings(value) -> int | None:
     """'4', '4 servings', 'Serves 6' → the number; ranges and unknowns → None."""
     numbers = re.findall(r"\d+", str(value or ""))
     return int(numbers[0]) if len(numbers) == 1 and int(numbers[0]) > 0 else None
 
 
-def scale_quantity(quantity, factor: Fraction) -> Optional[str]:
+def scale_quantity(quantity, factor: Fraction) -> str | None:
     """'1 1/2 cups' × 2 → '3 cups'. Quantities without a leading number ('a pinch') → unchanged."""
     if quantity is None:
         return None

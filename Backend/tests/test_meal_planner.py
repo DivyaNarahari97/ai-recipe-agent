@@ -13,7 +13,14 @@ from app import main
 from app.ai import RecipeGenerationError, draft_meal_plan
 from app.dietary import DietaryFilters
 from app.meal_planner import (
-    NoRecipesFit, PlannedDay, assemble, plan_meals, rank_options, review, shortlist, similar_names,
+    NoRecipesFit,
+    PlannedDay,
+    assemble,
+    plan_meals,
+    rank_options,
+    review,
+    shortlist,
+    similar_names,
 )
 from app.schemas import MealPlanDraft, MealPlanRequest
 from tests.test_ai_path import scripted
@@ -101,7 +108,8 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(self.problems(answer(1)), [])
 
     def test_new_dish_from_the_plan_is_fine(self):
-        self.assertEqual(self.problems(answer(1, replace_day=2, name="Onion Soup", ingredients=["onion", "cilantro"])), [])
+        answer_ = answer(1, replace_day=2, name="Onion Soup", ingredients=["onion", "cilantro"])
+        self.assertEqual(self.problems(answer_), [])
 
     def test_catches_each_kind_of_mistake(self):
         cases = [

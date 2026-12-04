@@ -102,4 +102,7 @@ def _is_coriander_spice(avoid: str, raw: str, quantity: str) -> bool:
         return False
     if re.search(r"\b(leaf|leaves|sprigs?|fresh|chopped|handful|bunch)\b", f"{raw} {quantity}", re.I):
         return False
-    return bool(re.search(r"\b(ground|seeds?|powder)\b", raw, re.I) or re.search(r"\b(tsp|teaspoons?)\b", quantity, re.I))
+    return bool(
+        re.search(r"\b(ground|seeds?|powder)\b", raw, re.I)
+        or re.search(r"\b(tsp|teaspoons?)\b", quantity, re.I)
+    )

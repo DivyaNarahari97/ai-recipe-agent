@@ -25,7 +25,7 @@ from tests.test_ai_path import VALID, scripted
 
 
 def parsed(text):
-    return [(l.text, l.name) for l in parse_leftovers(text)]
+    return [(item.text, item.name) for item in parse_leftovers(text)]
 
 
 def names(*items):
@@ -71,7 +71,10 @@ class ParseLeftoversTests(unittest.TestCase):
         )
 
     def test_dishes_named_with_and_stay_whole(self):
-        self.assertEqual(parsed("mac and cheese, 2 hot dogs"), [("mac and cheese", "mac cheese"), ("2 hot dogs", "hot dogs")])
+        self.assertEqual(
+            parsed("mac and cheese, 2 hot dogs"),
+            [("mac and cheese", "mac cheese"), ("2 hot dogs", "hot dogs")],
+        )
 
     def test_duplicates_collapse(self):
         self.assertEqual(parsed("rice, cold rice"), [("rice", "rice")])
@@ -113,7 +116,9 @@ class LeftoverProblemsTests(unittest.TestCase):
     def test_plurals_match_singulars(self):
         veg = parse_leftovers("roasted vegetables and couscous")
         self.assertEqual(leftover_problems("Couscous Salad", names("leftover roasted vegetable", "couscous"), veg), [])
-        reheated = leftover_problems("Roasted Vegetable and Couscous Dish", names("roasted vegetables", "couscous"), veg)
+        reheated = leftover_problems(
+            "Roasted Vegetable and Couscous Dish", names("roasted vegetables", "couscous"), veg
+        )
         self.assertTrue(any("reheated" in p for p in reheated), reheated)
 
     def test_too_much_shopping_is_rejected(self):
@@ -131,7 +136,9 @@ class LeftoverProblemsTests(unittest.TestCase):
 
     def test_prep_notes_dont_make_a_staple_an_extra(self):
         self.assertEqual(
-            extra_ingredients(names("medium onion, finely diced", "scallions, chopped", "ground ginger"), self.leftovers),
+            extra_ingredients(
+                names("medium onion, finely diced", "scallions, chopped", "ground ginger"), self.leftovers
+            ),
             ["scallions", "ground ginger"],
         )
 
@@ -140,7 +147,9 @@ class MarkAndNoteTests(unittest.TestCase):
     def test_leftover_ingredients_are_labelled(self):
         dish = recipe(ingredients=("rice", "cooked chicken", "chicken stock", "eggs"))
         mark_leftovers(dish.ingredients, parse_leftovers(CHICKEN_AND_RICE))
-        self.assertEqual([i.name for i in dish.ingredients], ["leftover rice", "cooked chicken", "chicken stock", "eggs"])
+        self.assertEqual(
+            [i.name for i in dish.ingredients], ["leftover rice", "cooked chicken", "chicken stock", "eggs"]
+        )
 
     def test_safety_note_is_added_after_the_models_note(self):
         self.assertTrue(add_safety_note("Serve hot.").startswith("Serve hot.\n\nLeftovers:"))
@@ -180,7 +189,9 @@ class LeftoverEndpointTests(unittest.TestCase):
         result, generate, store = self.run_endpoint([recipe(ingredients=("rice", "roast chicken", "eggs", "peas"))])
         self.assertEqual(generate.call_count, 1)
         dish = result["recipe"]
-        self.assertEqual([i.name for i in dish.ingredients], ["leftover rice", "leftover roast chicken", "eggs", "peas"])
+        self.assertEqual(
+            [i.name for i in dish.ingredients], ["leftover rice", "leftover roast chicken", "eggs", "peas"]
+        )
         self.assertIn("165°F", dish.notes)
         self.assertEqual(result["leftovers"], [{"text": "half a roast chicken", "name": "chicken"},
                                                {"text": "rice", "name": "rice"}])

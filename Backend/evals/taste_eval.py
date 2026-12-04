@@ -80,7 +80,11 @@ def run_case(generate, avoid: str) -> dict:
 
         recipe, used, _ = generate_for_taste(tracked, profile)
         first = [i.model_dump() for i in attempts[0].ingredients]
-        return {**score(recipe, avoid_only), "attempts": used, "first_try_uses_avoided": bool(avoid_only.violations(first))}
+        return {
+            **score(recipe, avoid_only),
+            "attempts": used,
+            "first_try_uses_avoided": bool(avoid_only.violations(first)),
+        }
 
     return {
         "baseline": run("baseline", lambda: score(generate(), avoid_only)),

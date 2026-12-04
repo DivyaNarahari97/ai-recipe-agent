@@ -1,6 +1,5 @@
 """Ingredient name normalization shared by recipe matching and the eval."""
 import re
-from typing import Optional
 
 _IGNORED_INGREDIENT_WORDS = {
     "fresh",
@@ -73,7 +72,7 @@ def extract_normalized_ingredient_tokens(ingredients: list) -> set[str]:
 NEAR_COPY_JACCARD = 0.7
 
 
-def near_copy_of(name: str, ingredients: list, sources: list) -> Optional[str]:
+def near_copy_of(name: str, ingredients: list, sources: list) -> str | None:
     """Name of the source recipe this one copies (same name, or mostly the same ingredients)."""
     def same_name(a, b) -> bool:
         return " ".join(str(a).lower().split()) == " ".join(str(b).lower().split())

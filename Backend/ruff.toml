@@ -1,0 +1,7 @@
+line-length = 120
+target-version = "py311"
+extend-exclude = ["venv"]
+
+[lint]
+# pycodestyle errors and warnings, pyflakes, import order, Python upgrades
+select = ["E", "W", "F", "I", "UP"]

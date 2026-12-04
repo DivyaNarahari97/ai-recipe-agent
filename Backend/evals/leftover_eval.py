@@ -43,7 +43,7 @@ FROM_RAW = (
 
 
 def recooked_steps(steps: list[str], leftovers) -> list[str]:
-    words = {w for l in leftovers for w in l.name.split()}
+    words = {w for item in leftovers for w in item.name.split()}
     return [
         step for step in steps
         if any(p in step.lower() for p in FROM_RAW) and any(w in step.lower() for w in words)
@@ -91,7 +91,7 @@ def main():
         leftovers = parse_leftovers(case["text"])
 
         def baseline():
-            return score(generate_recipe([l.text for l in leftovers]), leftovers)
+            return score(generate_recipe([item.text for item in leftovers]), leftovers)
 
         def leftover_flow():
             # make_leftover_dish raises DishRejected if both attempts fail; score the last one anyway.
@@ -109,7 +109,7 @@ def main():
 
         results.append({
             "text": case["text"],
-            "leftovers": [l.text for l in leftovers],
+            "leftovers": [item.text for item in leftovers],
             "baseline": run("baseline", baseline),
             "leftover": run("leftover", leftover_flow),
         })

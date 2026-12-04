@@ -141,7 +141,9 @@ class CravingGenerationTests(unittest.TestCase):
         generate_from_craving("something cozy", sources, call_model=model, filters=DietaryFilters(vegan=True))
         prompt = model.call_args.args[0]
         self.assertIn('craving: "something cozy"', prompt)
-        self.assertIn("- Dal (cuisine Indian; time 30 minutes; calories 400 kcal). Ingredients: lentils, cumin.", prompt)
+        self.assertIn(
+            "- Dal (cuisine Indian; time 30 minutes; calories 400 kcal). Ingredients: lentils, cumin.", prompt
+        )
         self.assertIn("do not copy", prompt)
         self.assertIn('"ingredients": [', prompt)
         self.assertIn("Vegan", prompt)

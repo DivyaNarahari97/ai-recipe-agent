@@ -1,5 +1,4 @@
 """Hand-picked ingredient substitutions, checked before asking the LLM."""
-from typing import Optional
 
 from app.ingredients import ingredient_tokens
 
@@ -20,7 +19,7 @@ def substitution_key(name: str) -> str:
 _BY_KEY = {substitution_key(name): subs for name, subs in SUBSTITUTIONS.items()}
 
 
-def lookup_substitutes(name: str) -> Optional[list[str]]:
+def lookup_substitutes(name: str) -> list[str] | None:
     # Exact key match only: a partial match would offer "oil, ghee" for "peanut butter"
     # or "cream" for "coconut milk". Anything else falls through to the LLM.
     return _BY_KEY.get(substitution_key(name))

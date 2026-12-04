@@ -1,6 +1,7 @@
 import logging
 import os
 import time
+from contextlib import asynccontextmanager
 
 import requests
 from fastapi import Depends, FastAPI, HTTPException
@@ -250,7 +251,13 @@ def assistant_logic(
     }
 
 
-app = FastAPI()
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    startup_event()
+    yield
+
+
+app = FastAPI(lifespan=lifespan)
 logger.info("FastAPI application initialized")
 
 app.add_middleware(
@@ -265,7 +272,6 @@ app.add_middleware(
 # =========================
 # Startup: create tables
 # =========================
-@app.on_event("startup")
 def startup_event():
     logger.info("Startup: creating metadata tables if needed")
     try:
@@ -341,12 +347,6 @@ def startup_event():
 def health():
     logger.info("Health check called")
     return {"status": "ok"}
-
-
-@app.get("/db-test")
-def db_test(db: Session = Depends(get_db)):
-    logger.info("DB test endpoint called")
-    return {"db": "connected"}
 
 
 # =========================

@@ -1,6 +1,7 @@
 import logging
 import os
 import time
+from contextlib import asynccontextmanager
 from typing import Optional
 
 import requests
@@ -248,7 +249,13 @@ def assistant_logic(
     }
 
 
-app = FastAPI()
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    startup_event()
+    yield
+
+
+app = FastAPI(lifespan=lifespan)
 logger.info("FastAPI application initialized")
 
 app.add_middleware(
@@ -260,7 +267,6 @@ app.add_middleware(
 )
 
 
-@app.on_event("startup")
 def startup_event():
     logger.info("Startup: creating metadata tables if needed")
     try:

@@ -224,7 +224,6 @@ export default function CookMode({ recipe, scale, onExit }) {
 
   const finishStep = () => {
     setDone((prev) => new Set(prev).add(index));
-    // Go to the next step that isn't checked off yet, if any.
     const after = steps.findIndex((_, i) => i > index && !done.has(i));
     if (after !== -1) setIndex(after);
   };

@@ -79,14 +79,11 @@ UNSPLASH_ACCESS_KEY = os.getenv("UNSPLASH_ACCESS_KEY")
 
 class RecipeSearchRequest(BaseModel):
     ingredients: list[str]
-    min_match: Optional[float] = 0.5   # 50% match by default
+    min_match: Optional[float] = 0.5
     limit: Optional[int] = 10
     filters: DietaryFilters = DietaryFilters()
 
 
-# =========================
-# Request Schemas
-# =========================
 class IngredientsRequest(BaseModel):
     ingredients: list[str]
     filters: DietaryFilters = DietaryFilters()
@@ -110,7 +107,7 @@ def fetch_ingredient_image_from_unsplash(name: str):
     url = "https://api.unsplash.com/search/photos"
 
     params = {
-        "query": f"fresh {name} ingredient food",  # ✅ fixed: name not ingredient
+        "query": f"fresh {name} ingredient food",
         "client_id": UNSPLASH_ACCESS_KEY,
         "per_page": 5,
         "orientation": "squarish"
@@ -270,9 +267,6 @@ app.add_middleware(
 )
 
 
-# =========================
-# Startup: create tables
-# =========================
 def startup_event():
     logger.info("Startup: creating metadata tables if needed")
     try:
@@ -338,18 +332,12 @@ def startup_event():
         logger.exception("Startup: failed to backfill ingredient_tokens")
 
 
-# =========================
-# Health checks
-# =========================
 @app.get("/health")
 def health():
     logger.info("Health check called")
     return {"status": "ok"}
 
 
-# =========================
-# Manual recipe CRUD
-# =========================
 @app.post("/recipes", response_model=RecipeResponse)
 def create_recipe(
     recipe: RecipeCreate,
@@ -417,9 +405,6 @@ def get_cuisines(db: Session = Depends(get_db)):
     return [CuisineCount(cuisine=cuisine, count=n) for cuisine, n in ordered]
 
 
-# =========================
-# AI → DB pipeline
-# =========================
 @app.post("/ai/generate-recipe", response_model=RecipeResponse)
 def ai_generate_recipe(
     data: IngredientsRequest,
@@ -472,10 +457,8 @@ def search_recipes(
         if match_score >= (data.min_match or 0):
             scored.append((match_score, r))
 
-    # sort highest match first
     scored.sort(key=lambda x: x[0], reverse=True)
 
-    # return only recipes
     results = [r for _, r in scored[: (data.limit or 10)]]
     logger.info("Recipe search completed", extra={"result_count": len(results)})
     return results
@@ -493,21 +476,18 @@ def get_ingredient_image(name: str, db: Session = Depends(get_db)):
 
     name = name.lower()
 
-    # 1️⃣ Check if already stored
     existing = db.query(models.IngredientImage).filter_by(name=name).first()
 
     if existing:
         logger.info("Ingredient image served from cache", extra={"ingredient": name})
         return {"image_url": existing.image_url}
 
-    # 2️⃣ Fetch from Unsplash
     image_url = fetch_ingredient_image_from_unsplash(name)
 
     if not image_url:
         logger.info("Ingredient image not available", extra={"ingredient": name})
         return {"image_url": None}
 
-    # 3️⃣ Save to DB
     new_image = models.IngredientImage(
         name=name,
         image_url=image_url
@@ -527,17 +507,14 @@ def get_substitutions(ingredient: str, db: Session = Depends(get_db)):
     if not key:
         raise HTTPException(status_code=400, detail="Ingredient name is empty")
 
-    # 1️⃣ Hand-picked list
     substitutes = lookup_substitutes(ingredient)
     if substitutes:
         return SubstitutionResponse(ingredient=ingredient, substitutes=substitutes, source="dict")
 
-    # 2️⃣ Previously generated
     cached = db.query(models.IngredientSubstitution).filter_by(ingredient_key=key).first()
     if cached:
         return SubstitutionResponse(ingredient=ingredient, substitutes=cached.substitutes, source="cache")
 
-    # 3️⃣ Ask the LLM and cache the answer
     try:
         substitutes = suggest_substitutes(ingredient)
     except RecipeGenerationError as exc:
